@@ -97,6 +97,44 @@ final class PhoneNormalizerTest extends TestCase
         }
     }
 
+    public function testFindingsOfTheReview(): void
+    {
+        // A merely possible reading never bypasses the accepted types, nor replaces a valid reading of another type
+        foreach ([
+            [new PhoneNormalizer(regions: ['FR'], types: ['fixed_line'], validation: PhoneValidation::Possible), '07 00 00 00 00', 'invalid'],
+            [new PhoneNormalizer(regions: ['FR', 'GP'], types: ['mobile'], validation: PhoneValidation::Possible), '0590 12 34 56', 'type_not_accepted'],
+        ] as [$normalizer, $value, $reason]) {
+            try {
+                $normalizer->normalize($value);
+                self::fail(sprintf('"%s" was expected to be rejected.', $value));
+            } catch (NormalizationException $exception) {
+                self::assertSame($reason, $exception->reason(), $value);
+            }
+        }
+
+        $normalizer = new PhoneNormalizer(regions: ['FR']);
+
+        // A badly encoded value, and a number written with slashes
+        self::assertSame('+33612345678', $normalizer->normalize("T\xE9l. : 06 12 34 56 78"));
+        self::assertSame('+33612345678', $normalizer->normalize('06/12/34/56/78'));
+
+        // A list keeps its valid numbers whatever happens to the invalid ones
+        self::assertSame(['+33612345678'], (new PhoneNormalizer(regions: ['FR'], multiple: Multiple::List, onInvalid: OnInvalid::Null))->normalize('06 12 34 56 78 / 12'));
+        self::assertSame(['+33612345678', '12'], (new PhoneNormalizer(regions: ['FR'], multiple: Multiple::List, onInvalid: OnInvalid::Pass))->normalize('06 12 34 56 78 / 12'));
+        self::assertSame(['+33612345678'], (new PhoneNormalizer(regions: ['FR'], multiple: Multiple::List))->normalize('06 12 34 56 78'));
+
+        // The region of a possible number of a shared calling code, and the North American type
+        self::assertSame('US', (new PhoneNormalizer(regions: ['US'], validation: PhoneValidation::Possible, format: PhoneFormat::Region))->normalize('(555) 123 4567'));
+        self::assertSame('+12025550143', (new PhoneNormalizer(regions: ['US'], types: ['fixed_line_or_mobile']))->normalize('(202) 555 0143'));
+
+        try {
+            (new PhoneNormalizer(regions: ['fr']))->normalize('call me');
+            self::fail('An exception was expected.');
+        } catch (NormalizationException $exception) {
+            self::assertSame('FR', $exception->details()['regions']);
+        }
+    }
+
     public function testInvalidParameters(): void
     {
         foreach ([

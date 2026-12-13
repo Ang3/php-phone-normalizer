@@ -48,6 +48,8 @@ final class PhoneNormalizer extends AbstractNormalizer
         'pager' => PhoneNumberType::PAGER,
         'uan' => PhoneNumberType::UAN,
         'voicemail' => PhoneNumberType::VOICEMAIL,
+        // A number whose plan does not tell fixed lines from mobiles (e.g. North America)
+        'fixed_line_or_mobile' => PhoneNumberType::FIXED_LINE_OR_MOBILE,
     ];
 
     private readonly PhoneNumberUtil $util;
@@ -111,7 +113,28 @@ final class PhoneNormalizer extends AbstractNormalizer
             return null;
         }
 
-        $string = trim(StringHelper::normalizePunctuation(StringHelper::normalizeSpaces($this->stringify($value))));
+        $string = $this->stringify($value);
+
+        // A value badly encoded (e.g. Windows-1252) is read, not rejected
+        if (!StringHelper::isUtf8($string)) {
+            $string = StringHelper::convertToUtf8($string, 'Windows-1252') ?? StringHelper::stripInvalidUtf8($string);
+        }
+
+        $string = trim(StringHelper::normalizePunctuation(StringHelper::normalizeSpaces($string)));
+
+        if ('' === $string) {
+            return null;
+        }
+
+        // The whole value first: "06/12/34/56/78" is one number, written with the separators of several ones
+        [$number, , $region] = $this->parse($string);
+
+        if (null !== $number) {
+            $formatted = $this->format($number, $region);
+
+            return Multiple::List === $this->multiple ? [$formatted] : $formatted;
+        }
+
         $parts = '' === $this->separatorPattern ? [$string] : (preg_split($this->separatorPattern, $string) ?: [$string]);
         $parts = array_values(array_filter(array_map('trim', $parts), static fn (string $part): bool => '' !== $part));
 
@@ -119,33 +142,41 @@ final class PhoneNormalizer extends AbstractNormalizer
             return null;
         }
 
-        if (\count($parts) > 1) {
-            if (Multiple::Error === $this->multiple) {
-                return $this->reject($value, $string, 'several_numbers');
-            }
-
-            if (Multiple::First === $this->multiple) {
-                $parts = [$parts[0]];
-            }
+        if (\count($parts) > 1 && Multiple::Error === $this->multiple) {
+            return $this->reject($value, $string, 'several_numbers');
         }
 
+        if (Multiple::List !== $this->multiple) {
+            [$number, $reason, $region] = $this->parse($parts[0]);
+
+            return null === $number ? $this->reject($value, $parts[0], $reason) : $this->format($number, $region);
+        }
+
+        // A list: the invalid numbers follow $onInvalid one by one (error, removed, or kept as cleaned)
         $numbers = [];
 
         foreach ($parts as $part) {
-            [$number, $reason] = $this->parse($part);
+            [$number, $reason, $region] = $this->parse($part);
 
-            if (null === $number) {
-                return $this->reject($value, $part, $reason);
+            if (null !== $number) {
+                $numbers[] = $this->format($number, $region);
+
+                continue;
             }
 
-            $numbers[] = $this->format($number);
+            $rejected = $this->reject($value, $part, $reason);
+
+            if (null !== $rejected) {
+                $numbers[] = $rejected;
+            }
         }
 
-        return Multiple::List === $this->multiple ? $numbers : $numbers[0];
+        return [] === $numbers ? null : $numbers;
     }
 
     /**
-     * @return array{PhoneNumber|null, string} the number, or null and the reason why it was rejected
+     * @return array{PhoneNumber|null, string, string|null} the number, the reason why it was rejected, and the candidate
+     *                                                      region it was read with
      */
     private function parse(string $value): array
     {
@@ -164,7 +195,7 @@ final class PhoneNormalizer extends AbstractNormalizer
 
             if ($this->util->isValidNumber($number)) {
                 if ($this->hasAcceptedType($number)) {
-                    return [$number, ''];
+                    return [$number, '', $region];
                 }
 
                 $typeRejected = true;
@@ -172,20 +203,21 @@ final class PhoneNormalizer extends AbstractNormalizer
                 continue;
             }
 
-            if (PhoneValidation::Possible === $this->validation && null === $possible && $this->util->isPossibleNumber($number)) {
-                $possible = $number;
+            if (PhoneValidation::Possible === $this->validation && null === $possible && $this->util->isPossibleNumber($number) && $this->hasAcceptedType($number)) {
+                $possible = [$number, '', $region];
             }
         }
 
-        if (null !== $possible) {
-            return [$possible, ''];
+        // A valid reading of a type not accepted is never replaced by a merely possible one
+        if (null !== $possible && !$typeRejected) {
+            return $possible;
         }
 
         return [null, match (true) {
             $typeRejected => 'type_not_accepted',
             $parsed => 'invalid',
             default => 'unparsable',
-        }];
+        }, null];
     }
 
     private function hasAcceptedType(PhoneNumber $number): bool
@@ -197,17 +229,24 @@ final class PhoneNormalizer extends AbstractNormalizer
         $type = $this->util->getNumberType($number);
 
         if (PhoneNumberType::FIXED_LINE_OR_MOBILE === $type) {
-            return \in_array(PhoneNumberType::FIXED_LINE, $this->acceptedTypes, true) || \in_array(PhoneNumberType::MOBILE, $this->acceptedTypes, true);
+            foreach ([PhoneNumberType::FIXED_LINE_OR_MOBILE, PhoneNumberType::FIXED_LINE, PhoneNumberType::MOBILE] as $accepted) {
+                if (\in_array($accepted, $this->acceptedTypes, true)) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         return \in_array($type, $this->acceptedTypes, true);
     }
 
-    private function format(PhoneNumber $number): mixed
+    private function format(PhoneNumber $number, ?string $region): mixed
     {
         return match ($this->format) {
             PhoneFormat::Object => $number,
-            PhoneFormat::Region => $this->util->getRegionCodeForNumber($number),
+            // A possible number of a calling code shared by several regions (+1, +590...) has no region of its own
+            PhoneFormat::Region => $this->util->getRegionCodeForNumber($number) ?? (PhoneNumberUtil::UNKNOWN_REGION === $region ? null : $region),
             PhoneFormat::Type => strtolower($this->util->getNumberType($number)->name),
             PhoneFormat::International => $this->util->format($number, PhoneNumberFormat::INTERNATIONAL),
             PhoneFormat::National => $this->util->format($number, PhoneNumberFormat::NATIONAL),
@@ -221,7 +260,7 @@ final class PhoneNormalizer extends AbstractNormalizer
         return match ($this->onInvalid) {
             OnInvalid::Null => null,
             OnInvalid::Pass => $cleaned,
-            OnInvalid::Error => throw $this->invalid($value, 'invalid_phone_number', sprintf('The value is not a valid phone number (%s).', $reason), ['expected' => 'a phone number', 'reason' => $reason, 'regions' => implode(', ', $this->regions)]),
+            OnInvalid::Error => throw $this->invalid($value, 'invalid_phone_number', sprintf('The value is not a valid phone number (%s).', $reason), ['expected' => 'a phone number', 'reason' => $reason, 'regions' => implode(', ', array_diff($this->candidateRegions, [PhoneNumberUtil::UNKNOWN_REGION]))]),
         };
     }
 }

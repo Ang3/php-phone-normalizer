@@ -11,8 +11,10 @@ libphonenumber already reads labels (`Tél. :`, `Mobile`), dots, dashes, parenth
 - **candidate regions**, tried in order: the first region where the number is **valid** wins. With
   `['FR', 'GP', 'MQ', 'GF', 'RE', 'YT']`, `0690 12 34 56` — not a valid metropolitan number — is read as a mobile of
   Guadeloupe (`+590690123456`). International numbers (`+33…`, `0033…`) need no region;
-- **several numbers** in a value (`06 12 34 56 78 / 01 23 45 67 89`);
-- **typographic punctuation and Unicode spaces** (`06 12–34 56 78`), which libphonenumber rejects;
+- **several numbers** in a value (`06 12 34 56 78 / 01 23 45 67 89`); the whole value is read first, so that
+  `06/12/34/56/78` stays one number;
+- **typographic punctuation and Unicode spaces** (`06 12–34 56 78`), which libphonenumber rejects, and values badly
+  encoded (read as Windows-1252);
 - the **accepted types**, and what to do with an invalid number.
 
 ## Parameters
@@ -21,9 +23,9 @@ libphonenumber already reads labels (`Tél. :`, `Mobile`), dots, dashes, parenth
 |---------------|-------------------|-------------------------|----------------------------------------------------------------------------------------------|
 | `$regions`    | `list<string>`    | `[]`                    | Candidate regions (ISO 3166-1 alpha-2), checked by the constructor.                          |
 | `$validation` | `PhoneValidation` | `Valid`                 | `Valid` (the number exists in the plan) or `Possible` (plausible length; a valid reading is preferred). |
-| `$types`      | `list<string>`    | `[]`                    | Accepted types: `mobile`, `fixed_line`, `voip`, `toll_free`, `premium_rate`, `shared_cost`… (all when empty). |
+| `$types`      | `list<string>`    | `[]`                    | Accepted types: `mobile`, `fixed_line`, `fixed_line_or_mobile` (plans not telling them apart, e.g. North America), `voip`, `toll_free`, `premium_rate`, `shared_cost`… (all when empty). |
 | `$format`     | `PhoneFormat`     | `E164`                  | See below.                                                                                   |
-| `$multiple`   | `Multiple`        | `Error`                 | Several numbers in a value: `Error`, `First` or `List`.                                      |
+| `$multiple`   | `Multiple`        | `Error`                 | Several numbers in a value: `Error`, `First` or `List` (always a list; `$onInvalid` applies to each number: an invalid one is an error, removed or kept as cleaned). |
 | `$separators` | `list<string>`    | `['/', ';', ',', '\|']` | Separators of several numbers.                                                               |
 | `$onInvalid`  | `OnInvalid`       | `Error`                 | `Error`, `Null` or `Pass` (the cleaned value).                                               |
 
