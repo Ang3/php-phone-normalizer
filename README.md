@@ -1,6 +1,13 @@
 PHP Phone Normalizer
 ====================
 
+[![CI](https://github.com/Ang3/php-phone-normalizer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ang3/php-phone-normalizer/actions/workflows/ci.yml)
+[![PHP Version Require](https://poser.pugx.org/ang3/php-phone-normalizer/require/php)](https://packagist.org/packages/ang3/php-phone-normalizer)
+[![Latest Stable Version](https://poser.pugx.org/ang3/php-phone-normalizer/v/stable)](https://packagist.org/packages/ang3/php-phone-normalizer)
+[![Latest Unstable Version](https://poser.pugx.org/ang3/php-phone-normalizer/v/unstable)](https://packagist.org/packages/ang3/php-phone-normalizer)
+[![Total Downloads](https://poser.pugx.org/ang3/php-phone-normalizer/downloads)](https://packagist.org/packages/ang3/php-phone-normalizer)
+[![License](https://poser.pugx.org/ang3/php-phone-normalizer/license)](https://packagist.org/packages/ang3/php-phone-normalizer)
+
 A [normalizer](https://github.com/Ang3/php-normalizer) of **phone numbers** built on
 [libphonenumber](https://github.com/giggsey/libphonenumber-for-php-lite) (the numbering plans maintained by Google). It
 delegates the parsing, the validation and the formatting to libphonenumber, and adds what dirty data needs: candidate
