@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $header = <<<'EOF'
-    This file is part of package ang3/php-etl-phone-transformer
+    This file is part of package ang3/php-phone-normalizer
     
     This source file is subject to the MIT license that is bundled
     with this source code in the file LICENSE.

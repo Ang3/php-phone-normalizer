@@ -7,5 +7,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [0.1.0] - Unreleased
 
-First release: `phone` transformer (candidate regions, validation, types, formats, several numbers per value,
-cleaning of dirty values) on libphonenumber.
+First release: `PhoneNormalizer` on libphonenumber, with candidate regions, several numbers per value, typographic
+punctuation, accepted types and formats.

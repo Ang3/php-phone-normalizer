@@ -1,11 +1,13 @@
 {
-  "name": "ang3/php-etl-phone-transformer",
+  "name": "ang3/php-phone-normalizer",
   "type": "library",
-  "description": "Phone numbers parsing, validation and formatting with libphonenumber.",
+  "description": "Normalizer of phone numbers with libphonenumber: candidate regions, several numbers per value, types and formats.",
   "keywords": [
     "php",
-    "etl",
-    "transformer",
+    "normalizer",
+    "normalization",
+    "data",
+    "cleaning",
     "phone",
     "libphonenumber",
     "e164"
@@ -19,17 +21,17 @@
   ],
   "autoload": {
     "psr-4": {
-      "Ang3\\Component\\ETL\\Bridge\\Phone\\": "src/"
+      "Ang3\\Component\\Normalizer\\Phone\\": "src/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "Ang3\\Component\\ETL\\Bridge\\Phone\\Tests\\": "tests/"
+      "Ang3\\Component\\Normalizer\\Phone\\Tests\\": "tests/"
     }
   },
   "require": {
     "php": ">=8.2",
-    "ang3/php-etl-engine": "^0.2",
+    "ang3/php-normalizer": "^0.1",
     "giggsey/libphonenumber-for-php-lite": "^9.0"
   },
   "require-dev": {
@@ -37,19 +39,19 @@
     "phpstan/phpstan": "^2.1",
     "friendsofphp/php-cs-fixer": "^3.92"
   },
+  "config": {
+    "sort-packages": true
+  },
   "repositories": [
     {
       "type": "path",
-      "url": "../php-etl-engine",
+      "url": "../php-normalizer",
       "options": {
         "symlink": true,
         "versions": {
-          "ang3/php-etl-engine": "0.2.0"
+          "ang3/php-normalizer": "0.1.0"
         }
       }
     }
-  ],
-  "config": {
-    "sort-packages": true
-  }
+  ]
 }

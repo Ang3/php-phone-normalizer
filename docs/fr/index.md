@@ -1,49 +1,51 @@
-# Transformer phone
+# Normaliseur de téléphone
 
 > 🇬🇧 [English version](../en/index.md)
 
-`phone` analyse un numéro de téléphone, le valide selon les plans de numérotation de libphonenumber et le formate.
+`PhoneNormalizer` analyse un numéro de téléphone, le valide selon les plans de numérotation de libphonenumber et le
+formate.
 
-## Régions
+## Ce qu'il ajoute à libphonenumber
 
-Un numéro au format national (`06 12 34 56 78`) a besoin d'une région. Les `regions` candidates sont essayées dans
-l'ordre et la première où le numéro est **valide** l'emporte : avec `["FR", "GP", "MQ", "GF", "RE", "YT"]`,
-`0690 12 34 56` — qui n'est pas un numéro métropolitain valide — est lu comme un mobile de Guadeloupe (`+590690123456`).
-Les numéros internationaux (`+33…`, `0033…`) n'ont pas besoin de région.
+libphonenumber lit déjà les libellés (`Tél. :`, `Mobile`), les points, les tirets, les parenthèses et `+33 (0)6…`. Le
+normaliseur ajoute :
 
-## Options
+- des **régions candidates**, essayées dans l'ordre : la première où le numéro est **valide** l'emporte. Avec
+  `['FR', 'GP', 'MQ', 'GF', 'RE', 'YT']`, `0690 12 34 56` — qui n'est pas un numéro métropolitain valide — est lu comme un
+  mobile de Guadeloupe (`+590690123456`). Les numéros internationaux (`+33…`, `0033…`) n'ont pas besoin de région ;
+- **plusieurs numéros** dans une valeur (`06 12 34 56 78 / 01 23 45 67 89`) ;
+- la **ponctuation typographique et les espaces Unicode** (`06 12–34 56 78`), que libphonenumber rejette ;
+- les **types acceptés**, et le sort d'un numéro invalide.
 
-| Option       | Type         | Défaut                 | Description                                                                                            |
-|--------------|--------------|------------------------|--------------------------------------------------------------------------------------------------------|
-| `regions`    | list<string> | `[]`                   | Régions candidates (ISO 3166-1 alpha-2), contrôlées avant la première ligne.                           |
-| `validation` | string       | `valid`                | `valid` (le numéro existe dans le plan) ou `possible` (longueur plausible ; une lecture valide est préférée). |
-| `types`      | list<string> | `[]`                   | Types acceptés : `mobile`, `fixed_line`, `voip`, `toll_free`, `premium_rate`, `shared_cost`… (tous par défaut). |
-| `format`     | string       | `e164`                 | `e164`, `international`, `national`, `rfc3966`, `region`, `type` ou `object` (un `PhoneNumber`).       |
-| `multiple`   | string       | `error`                | Plusieurs numéros dans une valeur : `error`, `first` ou `list`.                                        |
-| `separators` | list<string> | `["/", ";", ",", "\|"]` | Séparateurs de plusieurs numéros.                                                                    |
-| `on_invalid` | string       | `error`                | `error`, `null` ou `pass` (la valeur nettoyée).                                                        |
+## Paramètres
 
-| `format`        | Exemple                  |
-|-----------------|--------------------------|
-| `e164`          | `+33612345678`           |
-| `international` | `+33 6 12 34 56 78`      |
-| `national`      | `06 12 34 56 78`         |
-| `rfc3966`       | `tel:+33-6-12-34-56-78`  |
-| `region`        | `FR`                     |
-| `type`          | `mobile`                 |
+| Paramètre     | Type              | Défaut                  | Description                                                                                         |
+|---------------|-------------------|-------------------------|-----------------------------------------------------------------------------------------------------|
+| `$regions`    | `list<string>`    | `[]`                    | Régions candidates (ISO 3166-1 alpha-2), contrôlées par le constructeur.                            |
+| `$validation` | `PhoneValidation` | `Valid`                 | `Valid` (le numéro existe dans le plan) ou `Possible` (longueur plausible ; une lecture valide est préférée). |
+| `$types`      | `list<string>`    | `[]`                    | Types acceptés : `mobile`, `fixed_line`, `voip`, `toll_free`, `premium_rate`, `shared_cost`… (tous quand vide). |
+| `$format`     | `PhoneFormat`     | `E164`                  | Voir ci-dessous.                                                                                    |
+| `$multiple`   | `Multiple`        | `Error`                 | Plusieurs numéros dans une valeur : `Error`, `First` ou `List`.                                     |
+| `$separators` | `list<string>`    | `['/', ';', ',', '\|']` | Séparateurs de plusieurs numéros.                                                                   |
+| `$onInvalid`  | `OnInvalid`       | `Error`                 | `Error`, `Null` ou `Pass` (la valeur nettoyée).                                                     |
 
-## Données sales
-
-Les espaces Unicode, caractères invisibles et tirets typographiques sont normalisés, et les libellés sont retirés
-(`Tél. :`, `Mobile`, `Port.`, `GSM`, `Fax`…). Une valeur nulle ou vide donne null.
+| `$format` (`PhoneFormat`)         | Exemple                  |
+|-----------------------------------|--------------------------|
+| `E164` (`e164`)                   | `+33612345678`           |
+| `International` (`international`) | `+33 6 12 34 56 78`      |
+| `National` (`national`)           | `06 12 34 56 78`         |
+| `Rfc3966` (`rfc3966`)             | `tel:+33-6-12-34-56-78`  |
+| `Region` (`region`)               | `GP`                     |
+| `Type` (`type`)                   | `mobile`                 |
+| `Object` (`object`)               | le `PhoneNumber`         |
 
 ## Erreurs
 
-`invalid_field_value`, avec les paramètres `transformer`, `expected`, `regions` et `reason` :
+`invalid_phone_number`, avec les détails `expected`, `regions` et `reason` :
 
 | `reason`            | Signification                                                                  |
 |---------------------|--------------------------------------------------------------------------------|
 | `unparsable`        | Pas un numéro de téléphone, ou un numéro national sans région.                 |
 | `invalid`           | Valide dans aucune des régions candidates.                                     |
-| `type_not_accepted` | Valide, mais d'un type absent de `types`.                                      |
-| `several_numbers`   | Plusieurs numéros avec `multiple: error`.                                      |
+| `type_not_accepted` | Valide, mais d'un type absent de `$types`.                                     |
+| `several_numbers`   | Plusieurs numéros avec `Multiple::Error`.                                      |
