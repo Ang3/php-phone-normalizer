@@ -33,9 +33,6 @@ $phone->normalize('Tél. : 06.12.34.56.78'); // "+33612345678"
 $phone->normalize('0690 12 34 56');         // "+590690123456" (Guadeloupe)
 ```
 
-In a pipeline of the [PHP ETL Engine](https://github.com/Ang3/php-etl-engine), register it with
-`ang3/php-etl-normalizer-transformer`: `NormalizerTransformers::register($builder, ['phone' => PhoneNormalizer::class])`.
-
 Documentation
 -------------
 
