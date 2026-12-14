@@ -15,6 +15,7 @@ use Ang3\Component\Normalizer\Multiple;
 use Ang3\Component\Normalizer\OnInvalid;
 use Ang3\Component\Normalizer\Phone\PhoneFormat;
 use Ang3\Component\Normalizer\Phone\PhoneNormalizer;
+use Ang3\Component\Normalizer\Phone\PhoneType;
 use Ang3\Component\Normalizer\Phone\PhoneValidation;
 use libphonenumber\PhoneNumber;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -49,7 +50,7 @@ final class PhoneNormalizerTest extends TestCase
         yield 'type of the number' => [static fn (): PhoneNormalizer => new PhoneNormalizer(regions: ['FR'], format: PhoneFormat::Type), '0612345678', 'mobile'];
         yield 'first of several' => [static fn (): PhoneNormalizer => new PhoneNormalizer(regions: ['FR'], multiple: Multiple::First), '06 12 34 56 78 / 01 23 45 67 89', '+33612345678'];
         yield 'list of several' => [static fn (): PhoneNormalizer => new PhoneNormalizer(regions: ['FR'], multiple: Multiple::List), 'Port: 06 12 34 56 78 ; Fixe: 01 23 45 67 89', ['+33612345678', '+33123456789']];
-        yield 'accepted type' => [static fn (): PhoneNormalizer => new PhoneNormalizer(regions: ['FR'], types: ['mobile']), '0612345678', '+33612345678'];
+        yield 'accepted type' => [static fn (): PhoneNormalizer => new PhoneNormalizer(regions: ['FR'], types: [PhoneType::Mobile]), '0612345678', '+33612345678'];
         yield 'invalid to null' => [static fn (): PhoneNormalizer => new PhoneNormalizer(regions: ['FR'], onInvalid: OnInvalid::Null), '12', null];
         yield 'possible only' => [static fn (): PhoneNormalizer => new PhoneNormalizer(regions: ['FR'], validation: PhoneValidation::Possible), '0690 12 34 56', '+33690123456'];
         yield 'valid reading preferred to a possible one' => [static fn (): PhoneNormalizer => new PhoneNormalizer(regions: ['FR', 'GP'], validation: PhoneValidation::Possible), '0690 12 34 56', '+590690123456'];
@@ -80,7 +81,7 @@ final class PhoneNormalizerTest extends TestCase
         yield 'not valid in the region' => [new PhoneNormalizer(regions: ['FR']), '0690 12 34 56', 'invalid'];
         yield 'not a number' => [new PhoneNormalizer(regions: ['FR']), 'call me', 'unparsable'];
         yield 'national number without region' => [new PhoneNormalizer(), '06 12 34 56 78', 'unparsable'];
-        yield 'type not accepted' => [new PhoneNormalizer(regions: ['FR'], types: ['mobile']), '01 23 45 67 89', 'type_not_accepted'];
+        yield 'type not accepted' => [new PhoneNormalizer(regions: ['FR'], types: [PhoneType::Mobile]), '01 23 45 67 89', 'type_not_accepted'];
         yield 'several numbers' => [new PhoneNormalizer(regions: ['FR']), '0612345678 / 0123456789', 'several_numbers'];
     }
 
@@ -101,8 +102,8 @@ final class PhoneNormalizerTest extends TestCase
     {
         // A merely possible reading never bypasses the accepted types, nor replaces a valid reading of another type
         foreach ([
-            [new PhoneNormalizer(regions: ['FR'], types: ['fixed_line'], validation: PhoneValidation::Possible), '07 00 00 00 00', 'invalid'],
-            [new PhoneNormalizer(regions: ['FR', 'GP'], types: ['mobile'], validation: PhoneValidation::Possible), '0590 12 34 56', 'type_not_accepted'],
+            [new PhoneNormalizer(regions: ['FR'], types: [PhoneType::FixedLine], validation: PhoneValidation::Possible), '07 00 00 00 00', 'invalid'],
+            [new PhoneNormalizer(regions: ['FR', 'GP'], types: [PhoneType::Mobile], validation: PhoneValidation::Possible), '0590 12 34 56', 'type_not_accepted'],
         ] as [$normalizer, $value, $reason]) {
             try {
                 $normalizer->normalize($value);
@@ -125,7 +126,7 @@ final class PhoneNormalizerTest extends TestCase
 
         // The region of a possible number of a shared calling code, and the North American type
         self::assertSame('US', (new PhoneNormalizer(regions: ['US'], validation: PhoneValidation::Possible, format: PhoneFormat::Region))->normalize('(555) 123 4567'));
-        self::assertSame('+12025550143', (new PhoneNormalizer(regions: ['US'], types: ['fixed_line_or_mobile']))->normalize('(202) 555 0143'));
+        self::assertSame('+12025550143', (new PhoneNormalizer(regions: ['US'], types: [PhoneType::FixedLineOrMobile]))->normalize('(202) 555 0143'));
 
         try {
             (new PhoneNormalizer(regions: ['fr']))->normalize('call me');

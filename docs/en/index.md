@@ -23,7 +23,7 @@ libphonenumber already reads labels (`Tél. :`, `Mobile`), dots, dashes, parenth
 |---------------|-------------------|-------------------------|----------------------------------------------------------------------------------------------|
 | `$regions`    | `list<string>`    | `[]`                    | Candidate regions (ISO 3166-1 alpha-2), checked by the constructor.                          |
 | `$validation` | `PhoneValidation` | `Valid`                 | `Valid` (the number exists in the plan) or `Possible` (plausible length; a valid reading is preferred). |
-| `$types`      | `list<string>`    | `[]`                    | Accepted types: `mobile`, `fixed_line`, `fixed_line_or_mobile` (plans not telling them apart, e.g. North America), `voip`, `toll_free`, `premium_rate`, `shared_cost`… (all when empty). |
+| `$types`      | `list<PhoneType>` | `[]`                   | Accepted types (`PhoneType`): `Mobile`, `FixedLine`, `FixedLineOrMobile` (plans not telling them apart, e.g. North America), `Voip`, `TollFree`, `PremiumRate`, `SharedCost`… (all when empty). |
 | `$format`     | `PhoneFormat`     | `E164`                  | See below.                                                                                   |
 | `$multiple`   | `Multiple`        | `Error`                 | Several numbers in a value: `Error`, `First` or `List` (always a list; `$onInvalid` applies to each number: an invalid one is an error, removed or kept as cleaned). |
 | `$separators` | `list<string>`    | `['/', ';', ',', '\|']` | Separators of several numbers.                                                               |

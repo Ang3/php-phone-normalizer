@@ -27,31 +27,13 @@ use libphonenumber\PhoneNumberUtil;
  *   reads "0690 12 34 56" as a mobile of Guadeloupe, which is not a valid metropolitan number;
  * - several numbers in a value ("06 12 34 56 78 / 01 23 45 67 89");
  * - typographic punctuation and Unicode spaces ("06 12–34 56 78");
- * - the accepted types, and what to do with an invalid number.
+ * - the accepted types (PhoneType), and what to do with an invalid number.
  *
  * Errors: "invalid_phone_number", with the reason: "unparsable" (not a number, or a national number without region),
  * "invalid" (valid in no candidate region), "type_not_accepted" or "several_numbers".
  */
 final class PhoneNormalizer extends AbstractNormalizer
 {
-    /**
-     * @var array<string, PhoneNumberType>
-     */
-    public const TYPES = [
-        'fixed_line' => PhoneNumberType::FIXED_LINE,
-        'mobile' => PhoneNumberType::MOBILE,
-        'toll_free' => PhoneNumberType::TOLL_FREE,
-        'premium_rate' => PhoneNumberType::PREMIUM_RATE,
-        'shared_cost' => PhoneNumberType::SHARED_COST,
-        'voip' => PhoneNumberType::VOIP,
-        'personal_number' => PhoneNumberType::PERSONAL_NUMBER,
-        'pager' => PhoneNumberType::PAGER,
-        'uan' => PhoneNumberType::UAN,
-        'voicemail' => PhoneNumberType::VOICEMAIL,
-        // A number whose plan does not tell fixed lines from mobiles (e.g. North America)
-        'fixed_line_or_mobile' => PhoneNumberType::FIXED_LINE_OR_MOBILE,
-    ];
-
     private readonly PhoneNumberUtil $util;
 
     /**
@@ -67,9 +49,9 @@ final class PhoneNormalizer extends AbstractNormalizer
     private readonly string $separatorPattern;
 
     /**
-     * @param list<string> $regions    candidate regions (ISO 3166-1 alpha-2 codes) of the national numbers
-     * @param list<string> $types      accepted types (see self::TYPES; all when empty)
-     * @param list<string> $separators separators of several numbers in a value
+     * @param list<string>    $regions    candidate regions (ISO 3166-1 alpha-2 codes) of the national numbers
+     * @param list<PhoneType> $types      accepted types (all when empty)
+     * @param list<string>    $separators separators of several numbers in a value
      */
     public function __construct(
         private readonly array $regions = [],
@@ -81,7 +63,6 @@ final class PhoneNormalizer extends AbstractNormalizer
         private readonly OnInvalid $onInvalid = OnInvalid::Error,
     ) {
         self::assertStringList('regions', $regions);
-        self::assertStringList('types', $types);
         self::assertStringList('separators', $separators);
 
         $this->util = PhoneNumberUtil::getInstance();
@@ -97,8 +78,8 @@ final class PhoneNormalizer extends AbstractNormalizer
         $acceptedTypes = [];
 
         foreach ($types as $index => $type) {
-            self::check(isset(self::TYPES[$type]), 'types', sprintf('The type must be one of "%s".', implode('", "', array_keys(self::TYPES))), sprintf('types[%d]', $index));
-            $acceptedTypes[] = self::TYPES[$type];
+            self::check($type instanceof PhoneType, 'types', sprintf('Expected a %s, got "%s".', PhoneType::class, get_debug_type($type)), sprintf('types[%d]', $index));
+            $acceptedTypes[] = $type->toLibphonenumber();
         }
 
         $separators = array_filter($separators, static fn (string $separator): bool => '' !== $separator);

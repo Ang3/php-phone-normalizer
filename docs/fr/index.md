@@ -25,7 +25,7 @@ normaliseur ajoute :
 |---------------|-------------------|-------------------------|-----------------------------------------------------------------------------------------------------|
 | `$regions`    | `list<string>`    | `[]`                    | Régions candidates (ISO 3166-1 alpha-2), contrôlées par le constructeur.                            |
 | `$validation` | `PhoneValidation` | `Valid`                 | `Valid` (le numéro existe dans le plan) ou `Possible` (longueur plausible ; une lecture valide est préférée). |
-| `$types`      | `list<string>`    | `[]`                    | Types acceptés : `mobile`, `fixed_line`, `fixed_line_or_mobile` (plans qui ne les distinguent pas, comme en Amérique du Nord), `voip`, `toll_free`, `premium_rate`, `shared_cost`… (tous quand vide). |
+| `$types`      | `list<PhoneType>` | `[]`                   | Types acceptés (`PhoneType`) : `Mobile`, `FixedLine`, `FixedLineOrMobile` (plans qui ne les distinguent pas, comme en Amérique du Nord), `Voip`, `TollFree`, `PremiumRate`, `SharedCost`… (tous quand vide). |
 | `$format`     | `PhoneFormat`     | `E164`                  | Voir ci-dessous.                                                                                    |
 | `$multiple`   | `Multiple`        | `Error`                 | Plusieurs numéros dans une valeur : `Error`, `First` ou `List` (toujours une liste ; `$onInvalid` s'applique à chaque numéro : un numéro invalide est une erreur, retiré ou gardé nettoyé). |
 | `$separators` | `list<string>`    | `['/', ';', ',', '\|']` | Séparateurs de plusieurs numéros.                                                                   |
