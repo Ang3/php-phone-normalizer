@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-PHP Phone Normalizer (`ang3/php-phone-normalizer`), namespace `Ang3\Component\Normalizer\Phone\`: normalizers built on the core `ang3/php-normalizer` (sibling repository `../php-normalizer`, path repository in `composer.json` and volume in `compose.yaml` during development: replace it by the released version before publishing). Requires PHP >= 8.2.
+PHP Phone Normalizer (`ang3/php-phone-normalizer`), namespace `Ang3\Component\Normalizer\Phone\`: normalizers built on the core `ang3/php-normalizer`. Requires PHP >= 8.2.
 
 Normalizer of phone numbers with libphonenumber: candidate regions, several numbers per value, types and formats.
 
